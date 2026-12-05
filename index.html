@@ -236,6 +236,7 @@
   @keyframes scribble { from { transform: rotate(-12deg) translateX(-8px); } to { transform: rotate(12deg) translateX(8px); } }
   @keyframes bounce-dot { 0%, 100% { transform: translateY(0); opacity: 0.5; } 50% { transform: translateY(-14px); opacity: 1; } }
 </style>
+<style>.quiz-btn.locked{background:#c9ccd3!important;color:#3d4350!important;box-shadow:none!important;text-shadow:none!important;cursor:not-allowed;transform:none!important}.quiz-btn.locked *{color:#3d4350!important;text-shadow:none!important}.quiz-btn.locked .quiz-emoji{filter:grayscale(1)}</style>
 </head>
 <body>
 <svg class="backdrop" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1000 1000">
@@ -536,6 +537,8 @@ const KQ = (() => {
   let quizzes = [];
   try { quizzes = JSON.parse($('quizzes-data').textContent); } catch (e) { quizzes = []; }
   if (!Array.isArray(quizzes)) quizzes = [];
+  // Listed for show only: these have no page in this demo.
+  quizzes = quizzes.concat([{"slug": "car-logos", "title": "Car Logos", "emoji": "\ud83d\ude97", "keywords": ["cars", "car logos", "logos", "emblems", "badges", "car brands", "car makes", "vehicles", "toyota", "honda", "ford", "tesla", "bmw", "audi", "mercedes", "jeep", "porsche", "subaru", "rivian", "infiniti", "ferrari", "lamborghini", "chevrolet", "volkswagen"], "locked": true}, {"slug": "super-mario", "title": "Super Mario", "emoji": "\ud83c\udf44", "keywords": ["mario", "super mario", "luigi", "peach", "bowser", "yoshi", "toad", "wario", "nintendo", "video games", "games", "mario party", "mario kart", "donkey kong"], "locked": true}]).sort((a, b) => String(a.title).localeCompare(String(b.title)));
 
   function show(id) {
     document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== id; });
@@ -605,6 +608,27 @@ const KQ = (() => {
     }
     shown.forEach(q => {
       const li = document.createElement('li');
+      if (q.locked) {
+        const box = document.createElement('div');
+        box.className = 'quiz-btn locked';
+        box.setAttribute('aria-disabled', 'true');
+        const icon = document.createElement('span');
+        icon.className = 'quiz-emoji';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = q.emoji;
+        const words = document.createElement('span');
+        const title = document.createElement('span');
+        title.className = 'quiz-name';
+        title.textContent = q.title;
+        const why = document.createElement('span');
+        why.className = 'quiz-stars';
+        why.textContent = '🔒 Not in this demo';
+        words.append(title, why);
+        box.append(icon, words);
+        li.appendChild(box);
+        list.appendChild(li);
+        return;
+      }
       const a = document.createElement('a');
       a.className = 'quiz-btn';
       a.href = q.generated ? 'play.html?quiz=' + q.slug : q.slug + '.html';
