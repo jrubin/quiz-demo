@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Soccer Quiz</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A6%89%3C/text%3E%3C/svg%3E">
+
+<!-- SHARED:STYLE START -->
+<style>
+  :root {
+    --accent: #7c4dff;
+    --accent-dark: color-mix(in srgb, var(--accent) 70%, #000);
+    --accent-soft: color-mix(in srgb, var(--accent) 14%, #fff);
+    --ink: #2b2140;
+    --right: #2bb24c;
+    --right-soft: #dcf8e3;
+    --wrong: #ff8a3d;
+    --wrong-soft: #ffeadb;
+    --sun: #ffc83d;
+    --card: rgba(255, 255, 255, 0.94);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: linear-gradient(180deg, #fff6d8 0%, #ffe6f2 55%, #e3f4ff 100%);
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: ui-rounded, "Arial Rounded MT Bold", "Comic Sans MS", "Segoe UI", system-ui, sans-serif;
+    font-size: clamp(18px, 2.6vw, 22px);
+    line-height: 1.4;
+    overflow-x: hidden;
+  }
+
+  /* Background bubbles */
+  .backdrop { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; color: var(--accent); }
+  .backdrop circle { fill: currentColor; opacity: 0.13; animation: drift 9s ease-in-out infinite alternate; }
+  .backdrop circle:nth-child(2n) { animation-duration: 12s; opacity: 0.09; }
+  .backdrop circle:nth-child(3n) { animation-duration: 15s; fill: var(--sun); opacity: 0.18; }
+  @keyframes drift { to { transform: translateY(-24px); } }
+
+  /* Top bar */
+  .topbar {
+    width: min(720px, 100% - 32px);
+    margin: 12px auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 60px; height: 60px; padding: 0 14px;
+    border-radius: 30px; border: 3px solid var(--accent);
+    background: #fff; color: var(--accent-dark);
+    font: inherit; font-size: 1.6rem; font-weight: 700;
+    text-decoration: none; cursor: pointer;
+    box-shadow: 0 4px 0 var(--accent-dark);
+  }
+  .icon-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--accent-dark); }
+  .icon-btn .label { font-size: 1.05rem; margin-left: 6px; }
+
+  /* Card */
+  .card {
+    width: min(720px, 100% - 32px);
+    margin: 0 auto 32px;
+    padding: clamp(16px, 4vw, 32px);
+    background: var(--card);
+    border-radius: 28px;
+    box-shadow: 0 10px 30px rgba(60, 30, 120, 0.15);
+  }
+
+  /* Mascot + speech bubble */
+  .mascot-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .mascot { flex: none; width: clamp(84px, 20vw, 124px); }
+  .mascot svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .bubble {
+    position: relative; flex: 1;
+    background: #fff; border: 3px solid var(--accent); border-radius: 22px;
+    padding: 10px 16px;
+    font-size: clamp(1.15rem, 3.6vw, 1.45rem); font-weight: 700;
+    color: var(--accent-dark);
+  }
+  .bubble::before {
+    content: ""; position: absolute; left: -14px; top: 50%; margin-top: -10px;
+    border: 10px solid transparent; border-right: 14px solid var(--accent); border-left: 0;
+  }
+  .bubble::after {
+    content: ""; position: absolute; left: -9px; top: 50%; margin-top: -7px;
+    border: 7px solid transparent; border-right: 10px solid #fff; border-left: 0;
+  }
+  .bubble.pop { animation: bubble-pop 0.35s ease-out; }
+  @keyframes bubble-pop { 0% { transform: scale(0.85); } 70% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
+  /* Mascot moods */
+  .owl-body { transform-box: fill-box; transform-origin: 50% 100%; }
+  .owl .lid { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); animation: blink 4.5s infinite; }
+  .owl .wing-l { transform-box: fill-box; transform-origin: 100% 15%; transition: transform 0.25s; }
+  .owl .wing-r { transform-box: fill-box; transform-origin: 0% 15%; transition: transform 0.25s; }
+  .mascot.idle .owl-body { animation: float 3s ease-in-out infinite; }
+  .mascot.cheer .owl-body { animation: hop 0.45s ease-out 2; }
+  .mascot.cheer .wing-l, .mascot.celebrate .wing-l { transform: rotate(40deg); }
+  .mascot.cheer .wing-r, .mascot.celebrate .wing-r { transform: rotate(-40deg); }
+  .mascot.encourage .owl-body { animation: tilt 1.6s ease-in-out forwards; }
+  .mascot.celebrate .owl-body { animation: hop 0.6s ease-out infinite; }
+  .mascot.celebrate .wing-l { animation: flap-l 0.6s ease-in-out infinite; }
+  .mascot.celebrate .wing-r { animation: flap-r 0.6s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-6px); } }
+  @keyframes hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 30% { transform: translateY(0) scale(1.08, 0.92); } 60% { transform: translateY(-18px) scale(0.96, 1.05); } }
+  @keyframes tilt { 0% { transform: rotate(0); } 30% { transform: rotate(-9deg); } 60% { transform: rotate(-6deg); } 100% { transform: rotate(-8deg); } }
+  @keyframes flap-l { 50% { transform: rotate(15deg); } }
+  @keyframes flap-r { 50% { transform: rotate(-15deg); } }
+  @keyframes blink { 0%, 92%, 100% { transform: scaleY(0); } 95% { transform: scaleY(1); } }
+
+  /* Buttons */
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; min-height: 66px; padding: 12px 20px;
+    border: 0; border-radius: 20px;
+    font: inherit; font-size: clamp(1.25rem, 4vw, 1.6rem); font-weight: 800;
+    text-align: center; text-decoration: none; cursor: pointer;
+    touch-action: manipulation;
+  }
+  .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 6px 0 var(--accent-dark); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
+  .btn-primary:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--accent-dark); }
+  .btn-secondary { background: #fff; color: var(--accent-dark); border: 3px solid var(--accent); box-shadow: 0 5px 0 var(--accent-soft); }
+  .btn-secondary:active { transform: translateY(3px); box-shadow: none; }
+  .btn:focus-visible, .icon-btn:focus-visible, .choice:focus-visible, .link-btn:focus-visible { outline: 4px solid var(--sun); outline-offset: 3px; }
+  .stack { display: grid; gap: 14px; margin-top: 18px; }
+  .link-btn {
+    display: block; margin: 16px auto 0; padding: 8px 12px;
+    background: none; border: 0; color: var(--accent-dark);
+    font: inherit; font-size: 1.05rem; text-decoration: underline; cursor: pointer;
+  }
+
+  /* Name screen */
+  .name-label { display: block; font-size: clamp(1.4rem, 5vw, 1.9rem); font-weight: 800; text-align: center; margin: 8px 0 14px; }
+  .name-input {
+    width: 100%; padding: 14px 18px;
+    font: inherit; font-size: clamp(1.5rem, 5vw, 1.9rem); text-align: center;
+    border: 4px solid var(--accent); border-radius: 18px; color: var(--ink); background: #fff;
+  }
+  .name-input:focus { outline: 4px solid var(--sun); outline-offset: 2px; }
+
+  /* Stickers */
+  .sticker-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0; padding: 0; list-style: none; }
+  .slot {
+    display: flex; align-items: center; justify-content: center;
+    width: 54px; height: 54px; border-radius: 16px;
+    font-size: 1.9rem; background: #fff; border: 3px solid var(--sun);
+  }
+  .slot.empty { border-style: dashed; border-color: #cfc6e8; font-size: 1.3rem; opacity: 0.7; }
+
+  /* Confetti */
+  .confetti-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
+  .piece {
+    position: absolute; top: -40px; font-size: 1.7rem; line-height: 1;
+    animation: fall var(--dur, 1.4s) cubic-bezier(0.3, 0.1, 0.6, 1) forwards;
+  }
+  .piece.block { width: 12px; height: 16px; border-radius: 3px; }
+  .piece.calm { top: auto; font-size: 2.2rem; animation: star-fade 1.5s ease-in-out forwards; }
+  @keyframes fall { to { transform: translate(var(--dx, 0), 110vh) rotate(var(--rot, 540deg)); } }
+  @keyframes star-fade { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } }
+
+  /* Short windows (laptops, landscape tablets): shrink the top of the page so the buttons fit. */
+  @media (max-height: 950px) {
+    .topbar { margin: 6px auto; }
+    .icon-btn { height: 48px; min-width: 48px; font-size: 1.3rem; box-shadow: 0 3px 0 var(--accent-dark); }
+    .card { padding: 14px clamp(14px, 3vw, 28px); }
+    .mascot-row { margin-bottom: 8px; }
+    .mascot { width: clamp(56px, 11vh, 92px); }
+    .bubble { padding: 6px 14px; font-size: clamp(1.05rem, 2.6vh, 1.3rem); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    .piece.calm { animation-duration: 1.5s !important; }
+    .owl .lid { animation: none !important; }
+  }
+</style>
+<!-- SHARED:STYLE END -->
+
+<style>
+  .demo-note {
+    margin: 0 0 12px; padding: 8px 12px; border-radius: 12px;
+    background: #fff3c4; font-size: 0.95rem; text-align: center;
+  }
+  .start { text-align: center; }
+  .topic-emoji { font-size: clamp(3.5rem, 13vw, 5.5rem); line-height: 1.1; margin: 4px 0; }
+  .title { font-size: clamp(2rem, 7vw, 3rem); margin: 0 0 6px; color: var(--accent-dark); }
+  .intro { margin: 0 0 8px; font-size: clamp(1.15rem, 3.6vw, 1.35rem); }
+  .greeting { font-size: clamp(1.4rem, 5vw, 1.8rem); font-weight: 800; margin: 10px 0 0; }
+  .small { font-size: 1rem; margin: 6px 0 0; opacity: 0.85; }
+
+  .progress { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .progress-text { font-weight: 800; font-size: 1.1rem; color: var(--accent-dark); }
+  .dots { display: flex; gap: 6px; padding: 0; margin: 0; list-style: none; }
+  .dots li { width: 18px; height: 18px; border-radius: 50%; background: #e6e0f5; }
+  .dots li.done { background: var(--sun); }
+  .dots li.current { background: var(--accent); transform: scale(1.25); }
+
+  .q-img {
+    display: block; width: auto; max-width: min(260px, 75%); max-height: 170px;
+    margin: 6px auto 4px; padding: 14px;
+    background: #fff; border: 3px solid #e6e0f5; border-radius: 22px;
+    object-fit: contain;
+  }
+  .question { font-size: clamp(1.5rem, 5vw, 2.1rem); line-height: 1.3; margin: 6px 0 18px; outline: none; }
+  .choices { display: grid; gap: 14px; }
+  .choice {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; min-height: 76px; padding: 12px 18px;
+    border: 4px solid #d9d2f0; border-radius: 20px;
+    background: #fff; color: var(--ink);
+    font: inherit; font-size: clamp(1.3rem, 4.4vw, 1.7rem); font-weight: 700;
+    cursor: pointer; touch-action: manipulation;
+    box-shadow: 0 5px 0 #e6e0f5;
+    transition: transform 0.1s, opacity 0.2s;
+  }
+  .choice:hover:not(:disabled) { border-color: var(--accent); }
+  .choice:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #e6e0f5; }
+  .choice:disabled { cursor: default; color: var(--ink); }
+  .choice.right { background: var(--right-soft); border-color: var(--right); box-shadow: 0 5px 0 var(--right); }
+  .choice.wrong { background: var(--wrong-soft); border-color: var(--wrong); box-shadow: 0 5px 0 var(--wrong); }
+  .choice.right::after { content: "✅"; }
+  .choice.wrong::after { content: "❌"; }
+  .choice.dim { opacity: 0.5; }
+  .choice.right { animation: grow 0.35s ease-out; }
+  @keyframes grow { 50% { transform: scale(1.04); } }
+
+  .fact {
+    margin: 18px 0 0; padding: 14px 18px;
+    background: #fff8d6; border-left: 8px solid var(--sun); border-radius: 16px;
+    font-size: clamp(1.15rem, 3.8vw, 1.4rem);
+  }
+  .fact strong { color: var(--accent-dark); }
+  .nav-row { display: flex; gap: 12px; margin-top: 18px; }
+  .nav-row .btn { flex: 1; }
+  .nav-row #next-btn { flex: 2; }
+  .looking-back { color: var(--accent-dark); font-weight: 700; }
+
+  /* Short windows: smaller picture and question, so the answers fit on screen. */
+  .q-img { max-height: min(170px, 24vh); }
+  @media (max-height: 950px) {
+    .progress { margin-bottom: 4px; }
+    .question { font-size: clamp(1.25rem, 4.2vh, 1.8rem); margin: 4px 0 12px; }
+    .choice { min-height: 58px; }
+    .fact { margin-top: 12px; padding: 10px 14px; }
+    .nav-row { margin-top: 12px; }
+  }
+  /* Wide, short windows: put the three answers side by side. */
+  @media (min-width: 700px) and (max-height: 950px) {
+    .choices { grid-template-columns: repeat(3, 1fr); }
+    .choice { min-height: 72px; padding: 10px 12px; font-size: clamp(1.1rem, 2.2vw, 1.4rem); }
+  }
+
+  .end { text-align: center; }
+  .score { font-size: clamp(1.7rem, 6vw, 2.4rem); color: var(--accent-dark); margin: 4px 0 10px; outline: none; }
+  .prize { margin: 14px auto 6px; }
+  .badge {
+    display: flex; align-items: center; justify-content: center;
+    width: 140px; height: 140px; margin: 0 auto 10px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fffbe6, var(--sun) 60%, #ff9ec7);
+    box-shadow: 0 0 0 6px #fff, 0 0 0 10px var(--sun), 0 8px 24px rgba(0, 0, 0, 0.15);
+    font-size: 4.5rem;
+    animation: badge-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  @keyframes badge-pop { 0% { transform: scale(0) rotate(-30deg); } 100% { transform: scale(1) rotate(0); } }
+  .prize-text { font-size: clamp(1.25rem, 4vw, 1.5rem); font-weight: 800; margin: 6px 0; }
+</style>
+</head>
+<body data-accent="#2e7d32">
+
+<!-- SHARED:BACKDROP START -->
+<svg class="backdrop" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1000 1000">
+  <circle cx="80" cy="140" r="60"/>
+  <circle cx="900" cy="90" r="40"/>
+  <circle cx="940" cy="520" r="80"/>
+  <circle cx="60" cy="640" r="45"/>
+  <circle cx="220" cy="920" r="70"/>
+  <circle cx="780" cy="880" r="55"/>
+  <circle cx="500" cy="60" r="25"/>
+  <circle cx="160" cy="400" r="22"/>
+  <circle cx="840" cy="300" r="28"/>
+</svg>
+<div class="confetti-layer" id="confetti" aria-hidden="true"></div>
+<!-- SHARED:BACKDROP END -->
+
+<!-- SHARED:TOPBAR START -->
+<header class="topbar">
+  <a class="icon-btn" href="index.html" aria-label="All quizzes">🏠<span class="label">Home</span></a>
+  <button class="icon-btn" type="button" id="mute-btn" aria-pressed="false" aria-label="Sound is on. Tap to turn it off.">🔊</button>
+</header>
+<!-- SHARED:TOPBAR END -->
+
+<main class="card">
+  <p class="demo-note" id="demo-note" hidden>👀 Preview mode: these are 3 demo questions. Real quizzes are made by the build script.</p>
+
+  <!-- SHARED:MASCOT START -->
+  <div class="mascot-row">
+    <div class="mascot idle" id="mascot">
+      <svg class="owl" viewBox="0 0 120 130" role="img" aria-label="Hoot the owl">
+        <g class="owl-body">
+          <path d="M30 34 L20 4 L50 22 Z" fill="#7b4fd6"/>
+          <path d="M90 34 L100 4 L70 22 Z" fill="#7b4fd6"/>
+          <ellipse class="wing-l" cx="21" cy="74" rx="13" ry="28" fill="#6a3fc4"/>
+          <ellipse class="wing-r" cx="99" cy="74" rx="13" ry="28" fill="#6a3fc4"/>
+          <ellipse cx="60" cy="68" rx="42" ry="48" fill="#8e5cf0"/>
+          <ellipse cx="60" cy="88" rx="26" ry="25" fill="#f3e8ff"/>
+          <path d="M48 82 q4 5 8 0 M60 82 q4 5 8 0 M54 92 q4 5 8 0 M44 94 q3 4 6 0 M68 94 q3 4 6 0" fill="none" stroke="#cdb6fb" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="44" cy="52" r="15" fill="#fff"/>
+          <circle cx="76" cy="52" r="15" fill="#fff"/>
+          <circle cx="46" cy="54" r="7.5" fill="#2b2140"/>
+          <circle cx="78" cy="54" r="7.5" fill="#2b2140"/>
+          <circle cx="48.5" cy="51" r="2.6" fill="#fff"/>
+          <circle cx="80.5" cy="51" r="2.6" fill="#fff"/>
+          <ellipse class="lid" cx="44" cy="52" rx="16" ry="16" fill="#8e5cf0"/>
+          <ellipse class="lid" cx="76" cy="52" rx="16" ry="16" fill="#8e5cf0"/>
+          <circle cx="30" cy="68" r="5.5" fill="#ff9ec7" opacity="0.85"/>
+          <circle cx="90" cy="68" r="5.5" fill="#ff9ec7" opacity="0.85"/>
+          <path d="M53 64 L67 64 L60 75 Z" fill="#ffb020" stroke="#f08c00" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M45 114 l-4 8 M50 115 v8 M55 114 l4 8 M65 114 l-4 8 M70 115 v8 M75 114 l4 8" stroke="#ffb020" stroke-width="4" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
+    <p class="bubble" id="bubble" aria-live="polite">Hi! I'm Hoot! 🦉</p>
+  </div>
+  <!-- SHARED:MASCOT END -->
+
+  <!-- SHARED:NAME START -->
+  <section id="screen-name" hidden>
+    <form id="name-form" autocomplete="off">
+      <label class="name-label" for="name-input">What's your first name? 😊</label>
+      <input class="name-input" id="name-input" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go">
+      <div class="stack">
+        <button class="btn btn-primary" type="submit">Let's go! 🚀</button>
+        <button class="btn btn-secondary" type="button" id="name-skip">Skip</button>
+      </div>
+    </form>
+  </section>
+  <!-- SHARED:NAME END -->
+
+  <section id="screen-start" class="start" hidden>
+    <div class="topic-emoji" id="topic-emoji" aria-hidden="true">⚽</div>
+    <h1 class="title" id="title">Soccer</h1>
+    <p class="intro" id="intro">Kick off and test your soccer smarts!</p>
+    <p class="small" id="made-by" hidden>made by Hoot's helper ✨</p>
+    <p class="greeting" id="greeting"></p>
+    <p class="small" id="start-sticker-label"></p>
+    <ul class="sticker-row" id="start-stickers" aria-label="Your stickers from this quiz"></ul>
+    <div class="stack">
+      <button class="btn btn-primary" type="button" id="start-btn">Start ▶️</button>
+    </div>
+    <button class="link-btn" type="button" id="start-change-name"></button>
+  </section>
+
+  <section id="screen-question" hidden>
+    <div class="progress">
+      <span class="progress-text" id="progress-text"></span>
+      <ol class="dots" id="dots" aria-hidden="true"></ol>
+    </div>
+    <img class="q-img" id="q-img" alt="" hidden>
+    <h2 class="question" id="question" tabindex="-1"></h2>
+    <div class="choices" id="choices"></div>
+    <p class="fact" id="fact" aria-live="polite" hidden></p>
+    <div class="nav-row">
+      <button class="btn btn-secondary" type="button" id="back-btn" hidden>◀️ Back</button>
+      <button class="btn btn-primary" type="button" id="next-btn" hidden>Next ➡️</button>
+    </div>
+  </section>
+
+  <section id="screen-end" class="end" hidden>
+    <h2 class="score" id="score" tabindex="-1"></h2>
+    <div class="prize" id="prize" hidden>
+      <div class="badge" id="badge" aria-hidden="true"></div>
+      <p class="prize-text" id="prize-text"></p>
+    </div>
+    <ul class="sticker-row" id="end-stickers" aria-label="Your stickers from this quiz"></ul>
+    <div class="stack">
+      <button class="btn btn-primary" type="button" id="again-btn">Play again 🔄</button>
+      <button class="btn btn-secondary" type="button" id="review-btn">👀 Look at my answers</button>
+      <a class="btn btn-secondary" href="stickers.html">My stickers 📒</a>
+      <a class="btn btn-secondary" href="index.html">All quizzes 🏠</a>
+    </div>
+    <button class="link-btn" type="button" id="end-change-name"></button>
+  </section>
+</main>
+
+<script type="application/json" id="quiz-data">{"slug":"soccer","title":"Soccer","stickers":["⚽","🥅","🏆","👟","🧤","🎽"],"questions":[{"question":"How many players does each team have on the field?","choices":["11","5","20"],"answer":"11","fact":"Each team has 11 players on the field. One of them is the goalkeeper."},{"question":"Which player is allowed to grab the ball with their hands?","choices":["The goalkeeper","The fastest player","The captain"],"answer":"The goalkeeper","fact":"Only the goalkeeper can use their hands, and only in the big box in front of their own goal."},{"question":"How long is a grown-up soccer game?","choices":["90 minutes","10 minutes","All day and all night"],"answer":"90 minutes","fact":"A grown-up game has two halves. Each half is 45 minutes long, with a rest in between."},{"question":"What color must the goalposts be?","choices":["White","Red","Rainbow"],"answer":"White","fact":"The rules say the goalposts and the bar across the top must be white."},{"question":"What is painted in the very middle of a soccer field?","choices":["A big circle","A swimming pool","A smiley face"],"answer":"A big circle","fact":"A big circle is painted around a spot right in the middle of the field. It is called the center circle."},{"question":"What stands in each corner of a soccer field?","choices":["A flag","A lamp","A snowman"],"answer":"A flag","fact":"Every corner of the field has a flag on a tall pole."},{"question":"How often is the men\u0027s World Cup played?","choices":["Every 4 years","Every week","Every 100 years"],"answer":"Every 4 years","fact":"The World Cup happens every 4 years. Teams from all over the world try to win it."},{"question":"What is the World Cup trophy made of?","choices":["Gold","Paper","Ice"],"answer":"Gold","fact":"The World Cup trophy is made of solid gold. It is very heavy and very shiny!"},{"question":"Which country won the 2026 World Cup?","choices":["Spain","Argentina","France"],"answer":"Spain","fact":"Spain beat Argentina 1 to 0 in the final to win the 2026 World Cup!"},{"question":"Which country does Lionel Messi play for?","choices":["Argentina","Japan","Canada"],"answer":"Argentina","fact":"Lionel Messi is from Argentina. He helped Argentina win the World Cup in 2022."},{"question":"Which foot does Lionel Messi kick with the most?","choices":["His left foot","His right foot","His nose"],"answer":"His left foot","fact":"Messi is left-footed. He does his amazing dribbling and shooting mostly with his left foot."},{"question":"When Lamine Yamal was a baby, which soccer star helped give him a bath for a photo?","choices":["Lionel Messi","Erling Haaland","Mohamed Salah"],"answer":"Lionel Messi","fact":"Messi helped bathe baby Lamine for a charity calendar. Years later, they played against each other in the 2026 World Cup final!"},{"question":"Kylian Mbappé from France is famous for being super...","choices":["Fast","Sleepy","Slow"],"answer":"Fast","fact":"Kylian Mbappé is known for his amazing speed. He can zoom past players with the ball!"},{"question":"At the 2026 World Cup, Kylian Mbappé won the Golden Boot. What is it for?","choices":["Scoring the most goals","Having the shiniest shoes","Running the slowest"],"answer":"Scoring the most goals","fact":"The Golden Boot goes to the player who scores the most goals. Mbappé scored 10 goals at the 2026 World Cup!"},{"question":"What does Cristiano Ronaldo shout in his famous goal celebration?","choices":["Siuuu!","Moo!","Achoo!"],"answer":"Siuuu!","fact":"Ronaldo jumps high, spins around, and lands with his arms out while fans shout \"Siuuu!\""},{"question":"After scoring, Erling Haaland sometimes sits with his legs crossed. What is he pretending to do?","choices":["Meditate","Eat a sandwich","Go fishing"],"answer":"Meditate","fact":"To meditate means to sit very still and calm and breathe slowly. Haaland from Norway does it to celebrate a goal!"},{"question":"Fans call Mohamed Salah the Egyptian...","choices":["King","Pyramid","Camel"],"answer":"King","fact":"Mohamed Salah is from Egypt. Fans call him the Egyptian King because he is so good at scoring goals."},{"question":"Ousmane Dembélé from France can kick really well with...","choices":["Both feet","Only his left foot","His elbows"],"answer":"Both feet","fact":"Dembélé is just as good with both feet! In 2025 he won the Ballon d\u0027Or, a prize for the best player in the world."}]}</script>
+
+<!-- SHARED:SCRIPT START -->
+<script>
+/* Shared helpers: storage, name, stickers, sound, mascot, confetti.
+   Everything is stored only in this browser's localStorage. Nothing is sent anywhere. */
+const KQ = (() => {
+  const KEYS = { name: 'kidsQuiz.name', stickers: 'kidsQuiz.stickers', muted: 'kidsQuiz.muted' };
+  const memory = {};
+
+  function load(key) {
+    let value = null;
+    try { value = localStorage.getItem(key); } catch (e) { /* storage blocked */ }
+    if (value === null && Object.prototype.hasOwnProperty.call(memory, key)) value = memory[key];
+    return value;
+  }
+  function save(key, value) {
+    memory[key] = value;
+    try { localStorage.setItem(key, value); } catch (e) { /* keep for this visit only */ }
+  }
+  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+  function shuffle(list) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // Name: null = never asked, '' = skipped.
+  function getName() { return load(KEYS.name); }
+  function cleanName(text) { return (String(text).trim().split(/\s+/)[0] || '').slice(0, 20); }
+  function setName(text) { save(KEYS.name, cleanName(text)); }
+  function withName(lines) {
+    const name = getName();
+    const usable = name ? lines : lines.filter(l => !l.includes('{name}'));
+    return pick(usable).replace('{name}', name || '');
+  }
+
+  // Stickers: { quizSlug: ["🦈", ...] }
+  function allStickers() {
+    try {
+      const data = JSON.parse(load(KEYS.stickers) || '{}');
+      return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+    } catch (e) { return {}; }
+  }
+  function stickersFor(slug, set) {
+    const owned = allStickers()[slug];
+    return Array.isArray(owned) ? owned.filter(s => set.includes(s)) : [];
+  }
+  function awardSticker(slug, set) {
+    const all = allStickers();
+    const owned = stickersFor(slug, set);
+    const missing = set.filter(s => !owned.includes(s));
+    if (!missing.length) return { sticker: null, complete: true };
+    const sticker = pick(missing);
+    owned.push(sticker);
+    all[slug] = owned;
+    save(KEYS.stickers, JSON.stringify(all));
+    return { sticker, complete: missing.length === 1 };
+  }
+  function renderStickerRow(listEl, set, owned) {
+    listEl.textContent = '';
+    set.forEach(s => {
+      const li = document.createElement('li');
+      const has = owned.includes(s);
+      li.className = has ? 'slot' : 'slot empty';
+      li.textContent = has ? s : '❔';
+      li.setAttribute('aria-label', has ? 'sticker ' + s : 'empty sticker spot');
+      listEl.appendChild(li);
+    });
+  }
+
+  // Sound: tiny tones made by the browser. No audio files.
+  let ctx = null;
+  function isMuted() { return load(KEYS.muted) === 'true'; }
+  function audio() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function note(c, freq, at, dur, opts = {}) {
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = opts.type || 'sine';
+    osc.frequency.setValueAtTime(freq, at);
+    if (opts.to) osc.frequency.exponentialRampToValueAtTime(opts.to, at + dur);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(opts.vol || 0.18, at + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    osc.connect(gain).connect(c.destination);
+    osc.start(at);
+    osc.stop(at + dur + 0.05);
+  }
+  function play(name) {
+    if (isMuted()) return;
+    const c = audio();
+    if (!c) return;
+    const t = c.currentTime + 0.02;
+    switch (name) {
+      case 'tap': note(c, 700, t, 0.06, { vol: 0.08 }); break;
+      case 'right':
+        note(c, 659, t, 0.14, { type: 'triangle', vol: 0.22 });
+        note(c, 988, t + 0.12, 0.25, { type: 'triangle', vol: 0.22 });
+        break;
+      case 'wrong': note(c, 330, t, 0.3, { vol: 0.12, to: 247 }); break;
+      case 'end':
+        [523, 659, 784, 1047].forEach((f, i) => note(c, f, t + i * 0.12, 0.22, { type: 'triangle', vol: 0.2 }));
+        break;
+      case 'sticker':
+        [1319, 1568, 2093, 2637].forEach((f, i) => note(c, f, t + i * 0.07, 0.16, { vol: 0.1 }));
+        break;
+    }
+  }
+  function initMute(btn) {
+    if (!btn) return;
+    const render = () => {
+      const muted = isMuted();
+      btn.textContent = muted ? '🔇' : '🔊';
+      btn.setAttribute('aria-pressed', String(muted));
+      btn.setAttribute('aria-label', muted ? 'Sound is off. Tap to turn it on.' : 'Sound is on. Tap to turn it off.');
+    };
+    btn.addEventListener('click', () => {
+      save(KEYS.muted, String(!isMuted()));
+      render();
+      play('tap');
+    });
+    render();
+  }
+
+  // Mascot
+  function mood(name) {
+    const el = document.getElementById('mascot');
+    if (!el) return;
+    el.className = 'mascot';
+    void el.offsetWidth; // restart the animation
+    el.classList.add(name);
+  }
+  function say(text) {
+    const el = document.getElementById('bubble');
+    if (!el) return;
+    el.textContent = text;
+    el.classList.remove('pop');
+    void el.offsetWidth;
+    el.classList.add('pop');
+  }
+
+  // Confetti and stars
+  function celebrate() {
+    const layer = document.getElementById('confetti');
+    if (!layer) return;
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const colors = ['#ff5c8a', '#ffc83d', '#4cc9f0', '#2bb24c', '#7c4dff', '#ff8a3d'];
+    const count = calm ? 6 : 32;
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('span');
+      const shape = pick(['⭐', '🌟', '✨', '', '', '']);
+      p.className = calm ? 'piece calm' : 'piece';
+      if (shape && !calm) p.textContent = shape;
+      else if (calm) p.textContent = pick(['⭐', '🌟']);
+      else { p.classList.add('block'); p.style.background = pick(colors); }
+      if (calm) {
+        p.style.left = (10 + Math.random() * 80) + '%';
+        p.style.top = (15 + Math.random() * 55) + '%';
+        p.style.animationDelay = (Math.random() * 0.3) + 's';
+      } else {
+        p.style.left = (Math.random() * 100) + '%';
+        p.style.setProperty('--dx', (Math.random() * 200 - 100) + 'px');
+        p.style.setProperty('--rot', (Math.random() * 720 + 360) * (Math.random() < 0.5 ? -1 : 1) + 'deg');
+        p.style.setProperty('--dur', (1.1 + Math.random() * 0.8) + 's');
+        p.style.animationDelay = (Math.random() * 0.25) + 's';
+      }
+      layer.appendChild(p);
+      setTimeout(() => p.remove(), 2400);
+    }
+  }
+
+  // Shows the name screen, then calls done().
+  function askName(showScreen, done) {
+    const form = document.getElementById('name-form');
+    const input = document.getElementById('name-input');
+    const skip = document.getElementById('name-skip');
+    input.value = getName() || '';
+    showScreen('screen-name');
+    mood('idle');
+    say("Hi! I'm Hoot the owl! 🦉");
+    input.focus();
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      play('tap');
+      setName(input.value);
+      done();
+    };
+    skip.onclick = () => {
+      play('tap');
+      if (getName() === null) setName('');
+      done();
+    };
+  }
+
+  return {
+    getName, setName, withName, pick, shuffle,
+    stickersFor, awardSticker, renderStickerRow,
+    play, initMute, mood, say, celebrate, askName
+  };
+})();
+</script>
+<!-- SHARED:SCRIPT END -->
+
+<script>
+(async () => {
+  'use strict';
+
+  // Used only when this file is opened directly, before the build fills in real questions.
+  const DEMO = {
+    slug: 'demo',
+    title: 'Demo Quiz',
+    emoji: '🦉',
+    intro: 'A tiny practice quiz with Hoot!',
+    color: '#7c4dff',
+    stickers: ['🦉', '🌙', '⭐'],
+    questions: [
+      { question: 'What sound does an owl make?', choices: ['Hoot', 'Moo', 'Quack'], answer: 'Hoot',
+        fact: 'Many owls call "hoo-hoo" to talk to other owls at night.' },
+      { question: 'When are most owls awake?', choices: ['At night', 'At lunch time', 'Never'], answer: 'At night',
+        fact: 'Most owls hunt at night. Their big eyes help them see in the dark.' },
+      { question: 'What covers an owl\'s body?', choices: ['Feathers', 'Fur', 'Scales'], answer: 'Feathers',
+        fact: 'Soft feathers help owls fly almost without a sound.' }
+    ]
+  };
+
+  const RIGHT_LINES = ['Woo-hoo, {name}! 🎉', 'You got it, {name}! ⭐', 'Super smart! 🧠', 'Hooray! That\'s right! 🥳', 'Yes! Great thinking! 💫'];
+  const WRONG_LINES = ['Good try, {name}! Now you know! 💡', 'Ooh, tricky one! 🤔', 'Nice try! Let\'s keep going! 🚀', 'Now you know a new fact! 🌈'];
+  const ASK_LINES = ['What do you think? 🤔', 'You can do it! 💪', 'Take your time! 🐢', 'Ooh, a good one! 👀', 'Hmm, let\'s see… 🔍'];
+
+  const $ = (id) => document.getElementById(id);
+
+  // Where the questions come from:
+  //  - built:     a library quiz, put inside the page by build.ps1
+  //  - generated: play.html?quiz=<name>, a quiz made by Hoot's helper, loaded from this site's own /api/
+  //  - demo:      template.html opened directly
+  async function loadQuiz() {
+    let data = null;
+    try { data = JSON.parse($('quiz-data').textContent); } catch (e) { data = null; }
+    if (data && Array.isArray(data.questions) && data.questions.length) return { quiz: data, mode: 'built' };
+    const slug = new URLSearchParams(location.search).get('quiz');
+    if (slug !== null) {
+      if (/^[a-z0-9-]{1,48}$/.test(slug) && /^https?:$/.test(location.protocol)) {
+        try {
+          const res = await fetch('/api/quiz/' + slug, { cache: 'no-store' });
+          if (res.ok) {
+            const made = await res.json();
+            if (made && Array.isArray(made.questions) && made.questions.length) {
+              made.slug = slug;
+              return { quiz: made, mode: 'generated' };
+            }
+          }
+        } catch (e) { /* the quiz maker isn't running */ }
+      }
+      return { quiz: null, mode: 'missing' };
+    }
+    return { quiz: DEMO, mode: 'demo' };
+  }
+
+  const loaded = await loadQuiz();
+  if (loaded.mode === 'missing') {
+    KQ.initMute($('mute-btn'));
+    document.title = 'Quiz not found';
+    $('title').textContent = 'Quiz not found';
+    $('topic-emoji').textContent = '🔍';
+    $('intro').textContent = 'Hoot can\'t find this quiz. Let\'s pick another one!';
+    $('start-btn').textContent = 'All quizzes 🏠';
+    $('start-btn').addEventListener('click', () => { location.href = 'index.html'; });
+    $('start-change-name').hidden = true;
+    document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== 'screen-start'; });
+    KQ.say('Hmm, I can\'t find that one! 🤔');
+    return;
+  }
+
+  const quiz = loaded.quiz;
+  const demo = loaded.mode === 'demo';
+  if (loaded.mode !== 'built') {
+    document.title = quiz.title + (demo ? '' : ' Quiz');
+    $('title').textContent = quiz.title;
+    $('topic-emoji').textContent = quiz.emoji;
+    $('intro').textContent = quiz.intro;
+  }
+  if (demo) $('demo-note').hidden = false;
+  if (loaded.mode === 'generated') $('made-by').hidden = false;
+  const accent = loaded.mode === 'built' ? document.body.getAttribute('data-accent') : quiz.color;
+  if (/^#[0-9a-fA-F]{6}$/.test(accent || '')) document.documentElement.style.setProperty('--accent', accent);
+
+  const stickerSet = Array.isArray(quiz.stickers) ? quiz.stickers : [];
+  const roundSize = Math.min(10, quiz.questions.length);
+  let round = [];
+  let index = 0;         // the question being played now
+  let view = 0;          // the question on screen (can be an earlier one when looking back)
+  let picks = [];        // the choice picked for each question; answers can't be changed
+  let score = 0;
+  let finished = false;  // true after the score screen has been shown for this round
+
+  function show(id) {
+    document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== id; });
+    window.scrollTo(0, 0);
+  }
+
+  function changeNameText() {
+    const name = KQ.getName();
+    return name ? 'Not ' + name + '? Change name' : 'Add your name';
+  }
+
+  function renderStickers(listId) {
+    KQ.renderStickerRow($(listId), stickerSet, KQ.stickersFor(quiz.slug, stickerSet));
+  }
+
+  function showStart() {
+    const name = KQ.getName();
+    $('greeting').textContent = name ? 'Ready, ' + name + '? 🌟' : 'Ready to play? 🌟';
+    const owned = KQ.stickersFor(quiz.slug, stickerSet).length;
+    $('start-sticker-label').textContent = stickerSet.length
+      ? 'Your stickers: ' + owned + ' of ' + stickerSet.length : '';
+    renderStickers('start-stickers');
+    $('start-change-name').textContent = changeNameText();
+    show('screen-start');
+    KQ.mood('idle');
+    KQ.say(name ? 'Hi, ' + name + '! 👋' : 'Hi there! 👋');
+  }
+
+  function newRound() {
+    // Questions marked "rare" (for example, rarely seen car makes) appear at most once per round.
+    const pool = KQ.shuffle(quiz.questions);
+    const picked = [];
+    let rareUsed = 0;
+    for (const q of pool) {
+      if (picked.length === roundSize) break;
+      if (q.rare) { if (rareUsed >= 1) continue; rareUsed++; }
+      picked.push(q);
+    }
+    for (const q of pool) {  // only if there are not enough other questions
+      if (picked.length === roundSize) break;
+      if (!picked.includes(q)) picked.push(q);
+    }
+    round = picked.map(q => ({
+      question: q.question,
+      image: q.image,
+      answer: q.answer,
+      fact: q.fact,
+      choices: KQ.shuffle(q.choices)
+    }));
+    index = 0;
+    picks = [];
+    score = 0;
+    finished = false;
+    showQuestion(0);
+  }
+
+  function renderDots() {
+    const dots = $('dots');
+    dots.textContent = '';
+    for (let i = 0; i < roundSize; i++) {
+      const li = document.createElement('li');
+      if (i === view) li.className = 'current';
+      else if (picks[i] !== undefined) li.className = 'done';
+      dots.appendChild(li);
+    }
+  }
+
+  function isLookingBack() {
+    return view < index || finished;
+  }
+
+  // Marks the choices and shows the fact for a question that has been answered.
+  function showAnswered(q, choice) {
+    $('choices').querySelectorAll('.choice').forEach(b => {
+      b.disabled = true;
+      if (b.textContent === q.answer) b.classList.add('right');
+      else if (b.textContent === choice) b.classList.add('wrong');
+      else b.classList.add('dim');
+    });
+    const fact = $('fact');
+    fact.textContent = '';
+    if (choice !== q.answer) {
+      const answer = document.createElement('strong');
+      answer.textContent = q.answer;
+      fact.append('The answer is ', answer, '. ');
+    }
+    fact.append('💡 ' + q.fact);
+    fact.hidden = false;
+  }
+
+  function updateNav() {
+    $('back-btn').hidden = view === 0;
+    const next = $('next-btn');
+    next.hidden = picks[view] === undefined;
+    next.textContent = finished && view === roundSize - 1 ? 'My score 🏆' : 'Next ➡️';
+  }
+
+  function showQuestion(i) {
+    view = i;
+    const q = round[i];
+    const progress = $('progress-text');
+    progress.textContent = 'Question ' + (i + 1) + ' of ' + roundSize;
+    if (isLookingBack()) {
+      const note = document.createElement('span');
+      note.className = 'looking-back';
+      note.textContent = ' · looking back 👀';
+      progress.appendChild(note);
+    }
+    renderDots();
+    $('question').textContent = q.question;
+    const img = $('q-img');
+    // Pictures are built into the page as data: URLs, so nothing loads from another website.
+    if (typeof q.image === 'string' && q.image.startsWith('data:image/')) {
+      img.src = q.image;
+      img.alt = 'Picture for this question';
+      img.hidden = false;
+    } else {
+      img.removeAttribute('src');
+      img.hidden = true;
+    }
+    const box = $('choices');
+    box.textContent = '';
+    q.choices.forEach(choice => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'choice';
+      b.textContent = choice;
+      b.addEventListener('click', () => pickAnswer(i, choice));
+      box.appendChild(b);
+    });
+    $('fact').hidden = true;
+    if (picks[i] !== undefined) showAnswered(q, picks[i]);
+    updateNav();
+    show('screen-question');
+    $('question').focus({ preventScroll: true });
+    KQ.mood('idle');
+    if (isLookingBack()) KQ.say("Let's look back! 👀");
+    else if (picks[i] !== undefined) KQ.say('Ready for the next one? ➡️');
+    else KQ.say(KQ.pick(ASK_LINES));
+  }
+
+  function pickAnswer(i, choice) {
+    // Only the current question can be answered, and only once.
+    if (i !== index || finished || picks[i] !== undefined) return;
+    picks[i] = choice;
+    const q = round[i];
+    showAnswered(q, choice);
+    if (choice === q.answer) {
+      score++;
+      KQ.play('right');
+      KQ.celebrate();
+      KQ.mood('cheer');
+      KQ.say(KQ.withName(RIGHT_LINES));
+    } else {
+      KQ.play('wrong');
+      KQ.mood('encourage');
+      KQ.say(KQ.withName(WRONG_LINES));
+    }
+    renderDots();
+    updateNav();
+    $('next-btn').focus({ preventScroll: true });
+    // Bring the fact and the Next button into view on short screens.
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('next-btn').scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+  }
+
+  function scoreLine() {
+    if (score === roundSize) return 'A perfect round! WOW! 🏆';
+    if (score >= roundSize * 0.7) return 'Amazing work! 🌟';
+    if (score >= roundSize * 0.4) return 'Great playing! You learned so much! 📚';
+    return 'Every round makes you smarter! 💪';
+  }
+
+  // Back to the score screen after looking back. No new sticker, no sounds.
+  function showScoreAgain() {
+    show('screen-end');
+    $('score').focus({ preventScroll: true });
+    KQ.mood('celebrate');
+    KQ.say(scoreLine());
+  }
+
+  // Runs once per round, after the last question.
+  function showEnd() {
+    finished = true;
+    const name = KQ.getName();
+    const text = score + ' out of ' + roundSize + ' correct!';
+    $('score').textContent = name ? name + ', you got ' + text : 'You got ' + text;
+    $('end-change-name').textContent = changeNameText();
+
+    const prize = $('prize');
+    prize.hidden = true;
+    const result = stickerSet.length ? KQ.awardSticker(quiz.slug, stickerSet) : null;
+    renderStickers('end-stickers');
+
+    show('screen-end');
+    $('score').focus({ preventScroll: true });
+    KQ.play('end');
+    KQ.celebrate();
+    KQ.mood('celebrate');
+    KQ.say(scoreLine());
+
+    if (result) {
+      const title = $('title').textContent;
+      if (result.sticker) {
+        $('badge').textContent = result.sticker;
+        $('badge').hidden = false;
+        $('prize-text').textContent = result.complete
+          ? 'New sticker! You collected every ' + title + ' sticker! 🏆'
+          : 'New sticker for your book! ✨';
+        setTimeout(() => KQ.play('sticker'), 600);
+      } else {
+        $('badge').hidden = true;
+        $('prize-text').textContent = 'You collected every ' + title + ' sticker! 🏆';
+      }
+      prize.hidden = false;
+    }
+  }
+
+  $('start-btn').addEventListener('click', () => { KQ.play('tap'); newRound(); });
+  $('next-btn').addEventListener('click', () => {
+    KQ.play('tap');
+    if (view < index) showQuestion(view + 1);          // stepping forward while looking back
+    else if (finished) showScoreAgain();               // last question, round already scored
+    else if (index + 1 < roundSize) { index++; showQuestion(index); }
+    else showEnd();
+  });
+  $('back-btn').addEventListener('click', () => {
+    KQ.play('tap');
+    if (view > 0) showQuestion(view - 1);
+  });
+  $('review-btn').addEventListener('click', () => { KQ.play('tap'); showQuestion(0); });
+  $('again-btn').addEventListener('click', () => { KQ.play('tap'); newRound(); });
+  $('start-change-name').addEventListener('click', () => KQ.askName(show, showStart));
+  $('end-change-name').addEventListener('click', () => KQ.askName(show, showStart));
+
+  KQ.initMute($('mute-btn'));
+  if (KQ.getName() === null) KQ.askName(show, showStart);
+  else showStart();
+})();
+</script>
+</body>
+</html>
